@@ -1957,10 +1957,15 @@ that directory, keeping the plan, the credit and every other window of the
 figure already held, as `source: "statusline"`. A held window whose reset has
 passed is dropped rather than given the new figure's age. A held window the new
 one replaces passes on its `status` while the two resets are within a minute of
-each other, since the payload states none. Returns `recorded` and the
-`account`, or `recorded: false` with a `detail` where no profile matches or no
-window is current. A figure outside 0 to 100, or a window already reset, is not
-a window.
+each other and the new figure is not lower, since the payload states none. A
+lower figure under the same reset asks that account's quota endpoint once, in
+the background, within the hour `usage.refresh` keeps (§8.3 of the behavior
+spec), and the endpoint's figure replaces the recorded one when it answers.
+Returns `recorded` and the `account`, plus `asked` (added after v0.40.0) where a
+figure fell: `true` when the ask was started, `false` when the hour was already
+spent or the account cannot be asked. Returns `recorded: false` with a `detail`
+where no profile matches or no window is current. A figure outside 0 to 100, or
+a window already reset, is not a window.
 
 #### Why
 
@@ -1976,6 +1981,13 @@ provider had marked as near its limit as one with nothing to say, every time a
 session drew its status line. The minute absorbs the endpoint's reset, whose
 fraction the parse cuts, against the status line's whole seconds. The next
 window of the same length resets a whole window later.
+
+A figure only climbs within a window, so a lower one under the same reset is a
+window the provider started again without moving its reset, or a session whose
+last turn is older than the figure held. The provider reset a weekly window at
+99% and kept its reset, and `critical` rode the new 9%. Each model's own window
+comes from the endpoint alone and went on showing the week before the reset, so
+the endpoint is asked rather than the window dropped.
 
 ### `incidents`
 

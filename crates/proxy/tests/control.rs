@@ -7817,6 +7817,45 @@ async fn a_status_line_keeps_the_providers_word_on_the_same_window() {
     assert_eq!(status(10_080), (95.0, None), "a later window");
 }
 
+/// A window's figure only climbs, so one that fell under the same reset
+/// describes a window the provider started again, and the word it had on the
+/// old figure is not passed on. Measured: the provider reset a weekly window
+/// at 99% without moving its reset, and `critical` rode the new 9%.
+#[tokio::test]
+async fn a_status_line_figure_that_fell_does_not_keep_the_providers_word() {
+    let harness = Harness::start().await;
+    let earlier = proxenos::usage::Snapshot {
+        windows: vec![proxenos::usage::Window {
+            used_percent: 99.0,
+            window_minutes: Some(10_080),
+            resets_at: Some(1_900_500_000),
+            status: Some("critical".into()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    harness
+        .usage
+        .record_for(Some("claude"), &earlier, proxenos::usage::Source::Fetch);
+
+    let seven_only =
+        json!({ "seven_day": { "used_percentage": 9.0, "resets_at": 1_900_500_000u64 } });
+    let answer = harness
+        .call_with("usage.record", json!({ "rate_limits": seven_only }))
+        .await
+        .unwrap();
+    assert_eq!(answer["recorded"], json!(true), "{answer}");
+
+    let measured = harness.usage.latest_for("claude").unwrap();
+    let window = measured
+        .snapshot
+        .windows
+        .iter()
+        .find(|w| w.window_minutes == Some(10_080))
+        .unwrap();
+    assert_eq!((window.used_percent, window.status.clone()), (9.0, None));
+}
+
 /// A figure filed under a guessed account is another account's quota with a
 /// fresh age, so a directory no profile is launched from records nothing.
 #[tokio::test]

@@ -2486,6 +2486,125 @@ async fn a_refresh_carries_a_subscription_the_provider_no_longer_calls_active() 
     );
 }
 
+/// A status line figure that fell under the same reset means the provider
+/// started the window again, and each model's own window, which only the
+/// endpoint states, went with it. So the endpoint is asked once, in the
+/// background, and its figure replaces the one from before the reset. The
+/// hour still holds: a second fall inside it asks nothing.
+#[tokio::test]
+async fn a_status_line_figure_that_fell_asks_the_endpoint_once() {
+    let usage_hits = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = Arc::clone(&usage_hits);
+    let router = axum::Router::new()
+        .route(
+            "/usage",
+            axum::routing::get(move || {
+                counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                async {
+                    r#"{"seven_day":{"utilization":10.0,"resets_at":"2096-10-02T07:06:40+00:00"},
+                        "limits":[
+                          {"kind":"weekly_all","group":"weekly","percent":10,"severity":"normal",
+                           "resets_at":"2096-10-02T07:06:40+00:00","scope":null},
+                          {"kind":"weekly_scoped","group":"weekly","percent":14,"severity":"normal",
+                           "resets_at":"2096-10-02T07:06:40+00:00",
+                           "scope":{"model":{"id":null,"display_name":"Fable"}}}]}"#
+                }
+            }),
+        )
+        .route(
+            "/profile",
+            axum::routing::get(|| async {
+                r#"{"organization":{"organization_type":"claude_max"}}"#
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a loopback listener");
+    let base = format!("http://{}", listener.local_addr().expect("an address"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, router).await;
+    });
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let personal = profile("personal", Provider::Anthropic, Some("/profiles/personal"));
+    let accounts = Arc::new(accounts_over(
+        dir.path(),
+        vec![personal.clone()],
+        &[(&personal, claude_blob(4_000_000_000, 4_000_000_000))],
+        Arc::new(FakeClient::default()),
+    ));
+    let config = proxenos::config::Config {
+        profiles: std::collections::BTreeMap::from([(
+            "personal".to_owned(),
+            proxenos::config::ProfileConfig {
+                provider: Provider::Anthropic,
+                path: Some(PathBuf::from("/profiles/personal")),
+            },
+        )]),
+        ..proxenos::config::Config::default()
+    };
+    let state = proxenos::control::handler::ControlState {
+        supervised: None,
+        anthropic_usage_endpoint: format!("{base}/usage"),
+        anthropic_profile_endpoint: format!("{base}/profile"),
+        config: Arc::new(config),
+        ..state_over(accounts)
+    };
+
+    // What the endpoint said before the provider reset the week.
+    let window = |used: f64, label: Option<&str>, status: &str| proxenos::usage::Window {
+        used_percent: used,
+        window_minutes: label.is_none().then_some(10_080),
+        label: label.map(str::to_owned),
+        resets_at: Some(4_000_000_000),
+        status: Some(status.to_owned()),
+        ..Default::default()
+    };
+    state.usage.record_for(
+        Some("personal"),
+        &proxenos::usage::Snapshot {
+            windows: vec![
+                window(99.0, None, "critical"),
+                window(61.0, Some("Fable"), "normal"),
+            ],
+            ..Default::default()
+        },
+        proxenos::usage::Source::Fetch,
+    );
+
+    let fell = serde_json::json!({
+        "config_dir": "/profiles/personal",
+        "rate_limits": { "seven_day": { "used_percentage": 9.0, "resets_at": 4_000_000_000u64 } },
+    });
+    let answer = proxenos::control::handler::dispatch(&state, "usage.record", Some(&fell))
+        .await
+        .expect("recorded");
+    assert_eq!(answer["asked"], serde_json::json!(true), "{answer}");
+
+    let mut measured = state.usage.latest_for("personal").expect("a figure");
+    for _ in 0..200 {
+        if measured.source == proxenos::usage::Source::Fetch {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        measured = state.usage.latest_for("personal").expect("a figure");
+    }
+    assert_eq!(measured.source, proxenos::usage::Source::Fetch);
+    let fable = measured
+        .snapshot
+        .windows
+        .iter()
+        .find(|w| w.label.as_deref() == Some("Fable"))
+        .map(|w| w.used_percent);
+    assert_eq!(fable, Some(14.0));
+
+    let again = proxenos::control::handler::dispatch(&state, "usage.record", Some(&fell))
+        .await
+        .expect("recorded");
+    assert_eq!(again["asked"], serde_json::json!(false), "{again}");
+    assert_eq!(usage_hits.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
 /// Two lapsed profiles, so the sweep has something to spend its budget on.
 fn two_lapsed_profiles(dir: &Path, client: Arc<FakeClient>) -> Arc<Accounts> {
     let first = profile("first", Provider::Anthropic, Some("/profiles/first"));

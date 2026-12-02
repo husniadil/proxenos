@@ -2538,6 +2538,23 @@ The endpoint is shared with that provider's own clients on the same account, so
 a refusal earned here is felt there too. Counting from an answer would ask a
 refusing endpoint again at once.
 
+#### A status line figure that fell asks the endpoint once
+
+A figure only climbs within a window. Where the status line states a lower
+figure than the one held for the same reset, the held window's status is not
+passed on, and the account's endpoint is asked once in the background, under the
+same hour. Its figure replaces the recorded one when it answers. A lapsed grant
+is not refreshed for it.
+
+##### Why
+
+The provider can start a window again without moving its reset. A weekly window
+reset at 99% kept its reset, so its `critical` rode the new 9%, and each model's
+own window, which the status line never states, went on reporting the week
+before the reset until somebody asked. A session whose last turn is older than
+the held figure also states a lower one. The endpoint settles both, and the hour
+keeps two sessions disagreeing from asking more than once.
+
 #### Only where a figure is possible, and each failure is one account's
 
 A key account is not asked (§8.2). A second-provider key has no endpoint that

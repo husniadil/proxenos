@@ -6,6 +6,15 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
+- **A weekly reset no longer keeps the old week's colour or model figures.**
+  When the status line states a lower figure than the one held for the same
+  reset, `usage.record` stops passing on the held window's status and asks the
+  account's quota endpoint once in the background, within the hour it already
+  keeps, so each model's own window is read again. Its answer says `asked`
+  where a figure fell. The provider had reset a weekly window at 99% without
+  moving its reset, and the new 9% was reported `critical` beside a model
+  window still at the old week's 61%.
+
 ## [0.40.0]
 
 - **Opus defaults to `gpt-6.2-sol` and fable to `gpt-6.2-astra`.** With the

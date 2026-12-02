@@ -2936,15 +2936,29 @@ fn record_usage(state: &ControlState, params: Option<&Value>) -> Result<Value, P
     // reset is RFC 3339 with its fraction cut and the status line's is whole
     // seconds, so a minute either way is the same reset: the next window of
     // the same length resets a whole window later.
+    //
+    // A window's figure only climbs, so one lower than the kept figure for the
+    // same reset is a window the provider started again without moving its
+    // reset (measured: a weekly window reset at 99% kept its reset, and its
+    // `critical` rode the new 9%). Or it is a session on the same account
+    // whose last turn is older than the kept figure. Either way the provider's
+    // word on the old figure is not this one's, and each model's own window,
+    // which only the endpoint states, may describe a week that is over. The
+    // endpoint is the one that can say, so it is asked.
     let same_reset = |a: Option<u64>, b: Option<u64>| matches!((a, b), (Some(a), Some(b)) if a.abs_diff(b) <= 60);
     let mut windows = windows;
+    let mut fell = false;
     for new in &mut windows {
         if let Some(kept) = snapshot.windows.iter().find(|kept| {
             !kept.is_stale_at(now)
                 && kept.window_minutes == new.window_minutes
                 && same_reset(kept.resets_at, new.resets_at)
         }) {
-            new.status.clone_from(&kept.status);
+            if new.used_percent < kept.used_percent {
+                fell = true;
+            } else {
+                new.status.clone_from(&kept.status);
+            }
         }
     }
     snapshot.windows.retain(|kept| {
@@ -2959,7 +2973,53 @@ fn record_usage(state: &ControlState, params: Option<&Value>) -> Result<Value, P
         &snapshot,
         crate::usage::Source::StatusLine,
     );
-    Ok(json!({ "recorded": true, "account": profile.name }))
+    if !fell {
+        return Ok(json!({ "recorded": true, "account": profile.name }));
+    }
+    let asked = ask_after_a_fall(state, &profile.name, now);
+    Ok(json!({ "recorded": true, "account": profile.name, "asked": asked }))
+}
+
+/// Ask one account's endpoint in the background, after its status line figure
+/// fell, and say whether the ask was started.
+///
+/// The hour is claimed here, before the answer, so a second fall inside it
+/// says `false` at once. The ask itself runs on its own task: the status line
+/// waits on this answer, and an endpoint takes longer than a status line may.
+/// It never runs the owning client to refresh a lapsed grant, since nobody
+/// asked for a program to start. A lapsed grant is refused and the figure
+/// stays as recorded.
+fn ask_after_a_fall(state: &ControlState, name: &str, now: u64) -> bool {
+    let Some(authorizer) = authorizer(state) else {
+        return false;
+    };
+    let Some(account) = state
+        .credentials
+        .accounts()
+        .unwrap_or_default()
+        .into_iter()
+        .find(|account| account.name == name && account.kind == "grant")
+    else {
+        return false;
+    };
+    if state.usage.claim_ask(name, now).is_err() {
+        return false;
+    }
+    let state = state.clone();
+    tokio::spawn(async move {
+        let client = reqwest::Client::new();
+        match ask_for(&state, &authorizer, &client, &account, false).await {
+            Ok(snapshot) => {
+                state
+                    .usage
+                    .record_for(Some(&account.name), &snapshot, crate::usage::Source::Fetch)
+            }
+            Err(detail) => {
+                tracing::info!(account = %account.name, %detail, "the quota endpoint asked after a fall did not answer");
+            }
+        }
+    });
+    true
 }
 
 /// What a row says about an account whose hour is not up.
