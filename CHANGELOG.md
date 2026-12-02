@@ -6,6 +6,8 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
+## [0.40.1]
+
 - **A weekly reset no longer keeps the old week's colour or model figures.**
   When the status line states a lower figure than the one held for the same
   reset, `usage.record` stops passing on the held window's status and asks the
