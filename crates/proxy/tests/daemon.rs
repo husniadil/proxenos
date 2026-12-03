@@ -135,7 +135,7 @@ fn a_tier_names_another_account_in_table_form() {
         opus   = "gpt-5.6-terra"
         sonnet = "gpt-5.6-terra"
         haiku  = { account = "spare", model = "gpt-5.4-mini" }
-        fable  = "gpt-5.4-mini"
+        fable  = "gpt-5.6-terra"
         "#,
     )
     .expect("both forms parse");
@@ -1116,6 +1116,60 @@ fn two_tiers_on_one_model_must_agree_on_its_effort() {
     )
     .resolve(proxenos::config::CrossAccountTiers::Refused)
     .expect("one stated effort on a shared model is fine");
+}
+
+/// A client sends the model id a tier resolves to rather than the tier's name,
+/// so two tiers on one id are one route, and the first of them decides which
+/// account every turn on that id spends. Tiers that would spend different
+/// accounts are refused naming both; a bare tier is the account serving turns,
+/// which is another account than any pin.
+#[test]
+fn two_tiers_on_one_model_must_agree_on_its_account() {
+    let resolve = |document: &str| {
+        toml::from_str::<Config>(document)
+            .unwrap()
+            .tiers
+            .resolve(proxenos::config::CrossAccountTiers::Permitted)
+    };
+
+    let error = resolve(
+        r#"
+        [tiers]
+        opus   = { account = "spare", model = "gpt-6-luna" }
+        sonnet = "gpt-5.6-terra"
+        haiku  = "gpt-6-luna"
+        fable  = "gpt-5.6-terra"
+        "#,
+    )
+    .expect_err("a pinned and a bare tier on one model should fail");
+    for named in ["`opus`", "`haiku`", "`gpt-6-luna`", "`spare`"] {
+        assert!(error.message.contains(named), "{named}: {}", error.message);
+    }
+
+    let error = resolve(
+        r#"
+        [tiers]
+        opus   = "gpt-5.6-terra"
+        sonnet = { account = "work", model = "gpt-6-luna" }
+        haiku  = "gpt-5.6-terra"
+        fable  = { account = "spare", model = "gpt-6-luna" }
+        "#,
+    )
+    .expect_err("two pins on one model should fail");
+    for named in ["`sonnet`", "`fable`", "`work`", "`spare`"] {
+        assert!(error.message.contains(named), "{named}: {}", error.message);
+    }
+
+    resolve(
+        r#"
+        [tiers]
+        opus   = { account = "spare", model = "gpt-6-luna" }
+        sonnet = "gpt-5.6-terra"
+        haiku  = "gpt-5.6-terra"
+        fable  = { account = "spare", model = "gpt-6-luna" }
+        "#,
+    )
+    .expect("tiers sharing a model and an account are fine");
 }
 
 /// A supervisor stops the daemon with SIGTERM (launchd's `bootout`,

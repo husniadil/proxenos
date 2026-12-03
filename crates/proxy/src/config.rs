@@ -187,7 +187,8 @@ port = 8787
 #
 # A tier may also pin an account: `haiku = { account = "spare", model = "..." }`
 # serves that tier's turns as `spare` whatever account serves the rest. Gated by
-# `cross_account_tiers` above.
+# `cross_account_tiers` above. Two tiers on one model must be served as the same
+# account.
 #
 # A tier may state the effort the client starts its model at:
 # `opus = { model = "...", effort = "high" }`, one of the client's own levels:
@@ -1518,6 +1519,40 @@ pub fn check_effort_conflicts(tiers: &[ResolvedTier]) -> Result<(), ProxyError> 
     Ok(())
 }
 
+/// Two tiers on one model must be served as one account.
+///
+/// A request carries the model id a tier resolves to rather than the tier's
+/// name, so tiers sharing an id are one route and the first of them decides who
+/// pays for every turn on it. A bare tier is the account serving turns, which a
+/// switch moves, so it never agrees with a pin. Refused by name here and at
+/// `tiers.set`: served, it would spend an account nobody pointed at the turn.
+pub fn check_account_conflicts(tiers: &[ResolvedTier]) -> Result<(), ProxyError> {
+    let named = |tier: &ResolvedTier| match &tier.account {
+        Some(account) => format!("`{account}`"),
+        None => "the account serving turns".to_owned(),
+    };
+    for (index, tier) in tiers.iter().enumerate() {
+        if let Some(other) = tiers
+            .iter()
+            .take(index)
+            .find(|other| other.model == tier.model && other.account != tier.account)
+        {
+            return Err(ProxyError::invalid_request(format!(
+                "tiers `{}` and `{}` both map to `{}` but are served as different accounts \
+                 ({} and {}). A request carries a model id rather than a tier name, so nothing \
+                 says which of them a turn belongs to. Give one of the tiers another model, or \
+                 serve both as the same account.",
+                other.tier,
+                tier.tier,
+                tier.model,
+                named(other),
+                named(tier)
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// What each tier maps to when the configuration says nothing.
 ///
 /// Stated rather than required. Demanding all four made the first run fail on a
@@ -1755,6 +1790,7 @@ impl Tiers {
             .collect();
 
         check_effort_conflicts(&resolved)?;
+        check_account_conflicts(&resolved)?;
 
         // §7.2 — a `[1m]` marker makes the client believe it has roughly four
         // times the headroom it has, and auto-compaction would never fire

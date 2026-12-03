@@ -1891,6 +1891,19 @@ Its model belongs to the pinned account's menu, which is not the list in force.
 Validating pins at start but not at `tiers.set`. The socket accepted and
 persisted a pinned entry, and the next start refused the daemon over it.
 
+#### Two tiers on one model must be served as one account
+
+Refused naming both tiers, at the daemon's start, at a reload, at a switch, and at
+`tiers.set`. A bare tier is the account serving turns, which never agrees with a
+pin. A default the catalog replaces is never moved onto a model a pin claims.
+
+##### Why
+
+A client resolves a tier to its model id before it sends, so tiers on one id are
+one route and the first of them decides the account. With `opus` pinned and
+`haiku` bare on one id, every `haiku` turn spent the pinned account while
+`tiers` showed it on the serving one.
+
 #### A pin naming an unknown account refuses the turn
 
 The refusal names the account and lists what is stored. A pinned account holding

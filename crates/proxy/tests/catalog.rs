@@ -672,6 +672,27 @@ fn a_stated_model_is_never_substituted() {
     assert_eq!(tiers[0].model, "gpt-5.6-absent");
 }
 
+/// A default is never substituted onto a model a pin claims: tiers sharing an
+/// id are one route, so the default's turns would be served as that account.
+#[test]
+fn a_default_is_not_substituted_onto_a_pinned_model() {
+    let catalog = Catalog::parse(
+        r#"{"data":[
+            {"id":"gpt-5.6-terra","is_visible":true},
+            {"id":"gpt-5.5","is_visible":true}
+        ]}"#,
+        SHIPPING,
+    )
+    .unwrap();
+    let mut pinned = tier("opus", "gpt-5.6-terra", false);
+    pinned.account = Some("spare".to_owned());
+    let mut tiers = vec![pinned, tier("fable", "gpt-5.6-absent", true)];
+
+    catalog.substitute_unavailable_defaults(&mut tiers);
+
+    assert_eq!(tiers[1].model, "gpt-5.5");
+}
+
 /// An unreachable catalog substitutes nothing. Fetch failure is not evidence
 /// that a model went away, and swapping on it would change the mapping every
 /// time the network blinked.

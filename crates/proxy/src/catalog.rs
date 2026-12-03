@@ -393,6 +393,15 @@ impl Catalog {
             return Vec::new();
         }
 
+        // A model a pin claims is that account's route (§7.1): a default landing
+        // on it would be served as the pinned account.
+        let pinned: Vec<String> = tiers
+            .iter()
+            .filter(|tier| tier.account.is_some())
+            .map(|tier| tier.model.clone())
+            .collect();
+        let free = |id: &str| !pinned.iter().any(|model| model == id);
+
         let mut swapped = Vec::new();
         for tier in tiers.iter_mut() {
             if tier.defaulted && !self.models.contains_key(&tier.model) {
@@ -401,9 +410,14 @@ impl Catalog {
                 // shape; otherwise anything the catalog offers is better than
                 // a model that is not there.
                 let Some(replacement) = crate::config::default_candidates(tier.tier)
-                    .find(|id| self.models.get(*id).is_some_and(|model| model.visible))
+                    .find(|id| free(id) && self.models.get(*id).is_some_and(|model| model.visible))
                     .map(str::to_owned)
-                    .or_else(|| self.selectable().first().map(|model| model.id.clone()))
+                    .or_else(|| {
+                        self.selectable()
+                            .iter()
+                            .find(|model| free(&model.id))
+                            .map(|model| model.id.clone())
+                    })
                 else {
                     continue;
                 };

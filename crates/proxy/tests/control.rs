@@ -2096,6 +2096,59 @@ async fn a_cross_account_tier_set_with_consent_pins_the_tier() {
     );
 }
 
+/// The write-time half of the rule the file is held to: a pin on a model
+/// another tier serves as a different account is refused naming both tiers, and
+/// nothing moves. Tiers set in one call are judged together, which is how two
+/// tiers sharing a pin leave it.
+#[tokio::test]
+async fn a_tier_set_that_splits_one_model_across_accounts_is_refused_by_name() {
+    let harness = Harness::start()
+        .await
+        .with_configuration(proxenos::config::Config {
+            cross_account_tiers: true,
+            ..proxenos::config::Config::default()
+        })
+        .await;
+    harness
+        .call_with(
+            "tiers.set",
+            json!({ "tiers": { "haiku": "gpt-5.4-mini", "fable": "gpt-5.4-mini" } }),
+        )
+        .await
+        .unwrap();
+
+    let error = harness
+        .call_with(
+            "tiers.set",
+            json!({ "tiers": { "haiku": { "account": "spare", "model": "gpt-5.4-mini" } } }),
+        )
+        .await
+        .unwrap_err();
+    assert!(error.contains("`haiku`"), "{error}");
+    assert!(error.contains("`fable`"), "{error}");
+    assert_eq!(
+        harness.call("tiers").await.unwrap()["tiers"]["haiku"],
+        json!("gpt-5.4-mini"),
+        "the refused set moved nothing"
+    );
+
+    let pinned = json!({ "account": "spare", "model": "gpt-5.4-mini" });
+    harness
+        .call_with(
+            "tiers.set",
+            json!({ "tiers": { "haiku": pinned, "fable": pinned } }),
+        )
+        .await
+        .expect("both tiers moved in one call agree");
+    harness
+        .call_with(
+            "tiers.set",
+            json!({ "tiers": { "haiku": "gpt-5.4-mini", "fable": "gpt-5.4-mini" } }),
+        )
+        .await
+        .expect("and leave the pin the same way");
+}
+
 /// Consent is granted over the socket and takes effect without a restart —
 /// `api.md` §4: a persisted configuration key, written through the
 /// control socket so both the CLI and a front-end can set it deliberately.

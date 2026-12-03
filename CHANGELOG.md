@@ -6,6 +6,14 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
+- **Two tiers on one model must be served as the same account.** A mapping that
+  pins one tier's model to an account while another tier serves that model as a
+  different one, or as the account serving turns, is refused naming both tiers,
+  at the daemon's start and at `tiers.set`. Requests carry the model id, so the
+  first of the two tiers decided the account for both, and the other spent a
+  quota nobody pointed it at. A `config.toml` with such a mapping needs another
+  model on one of the tiers, or one account for both, before the daemon starts.
+
 ## [0.40.1]
 
 - **A weekly reset no longer keeps the old week's colour or model figures.**

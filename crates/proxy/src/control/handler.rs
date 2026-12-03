@@ -1365,6 +1365,7 @@ fn set_tiers(state: &ControlState, params: Option<&Value>) -> Result<Value, Prox
         changes.push((name, model, pin, effort));
     }
     crate::config::check_effort_conflicts(&tiers)?;
+    crate::config::check_account_conflicts(&tiers)?;
 
     // Only against a catalog that can speak for the account being changed. The
     // list in force is the serving account's menu (§7.0), and a mapping written

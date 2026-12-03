@@ -1806,6 +1806,9 @@ tier, `effort` is the level the client starts the model at (§2.2).
 - The pinned form needs `cross_account_tiers` and is refused by name without it.
 - An unrecognized effort is refused naming the tier; two tiers on one model with
   different efforts are refused naming both.
+- Two tiers on one model served as different accounts are refused naming both
+  (`proxy-behavior.md` §7.1). Tiers named in one call are judged together, so two
+  tiers sharing a pin can leave it in one set.
 
 #### Why
 
@@ -2273,8 +2276,10 @@ could not be reloaded.
 `spare`. Gated by top-level `cross_account_tiers = true`; without it the daemon
 refuses to start. A pin naming an account not stored refuses the turn with
 `invalid_request_error`, naming it and listing what is stored; a pinned account
-holding a credential the endpoint does not take is refused the same way.
-`proxy-behavior.md` §7.1 has the rest.
+holding a credential the endpoint does not take is refused the same way. Two
+tiers on one model must be served as the same account, and a bare tier is never
+the same account as a pin: a mapping that splits them refuses the daemon, naming
+both tiers. `proxy-behavior.md` §7.1 has the rest.
 
 #### Why
 
