@@ -6,6 +6,8 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
+## [0.41.0]
+
 - **Two tiers on one model must be served as the same account.** A mapping that
   pins one tier's model to an account while another tier serves that model as a
   different one, or as the account serving turns, is refused naming both tiers,
