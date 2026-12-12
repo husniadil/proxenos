@@ -6,10 +6,11 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
-## [0.42.1]
+## [0.42.2]
 
-- **The first published build of the 0.42.0 changes.** 0.42.0 was tagged and
-  never published: the Windows release job could not unpack its toolchain.
+- **The first published build of the 0.42.0 changes.** 0.42.0 and 0.42.1 were
+  tagged and never published: the Windows release job could not unpack its
+  toolchain.
 
 ## [0.42.0]
 
