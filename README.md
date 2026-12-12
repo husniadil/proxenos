@@ -120,7 +120,7 @@ effort = "high"            # a ceiling on what the client asks for; unset means 
 opus   = "gpt-6.2-sol"     # these four are the defaults
 sonnet = "gpt-6.1-terra"
 haiku  = "gpt-6-luna"      # WebFetch and WebSearch run on haiku
-fable  = "gpt-6.2-astra"
+fable  = "gpt-6.3-astra"
 
 [profiles.work]
 provider = "codex"

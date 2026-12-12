@@ -919,6 +919,7 @@ fn an_empty_catalog_explains_itself_when_it_marks() {
 fn only_the_measured_models_carry_the_system_prompt_in_input() {
     assert!(proxenos::catalog::system_as_developer("gpt-6.2-sol"));
     assert!(proxenos::catalog::system_as_developer("gpt-6.2-astra"));
+    assert!(proxenos::catalog::system_as_developer("gpt-6.3-astra"));
     for model in ["gpt-6.1-sol", "gpt-6-astra", "gpt-6.1-terra", "gpt-6-luna"] {
         assert!(!proxenos::catalog::system_as_developer(model), "{model}");
     }

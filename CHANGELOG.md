@@ -6,6 +6,15 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
+## [0.42.0]
+
+- **Fable defaults to `gpt-6.3-astra`.** A defaulted fable walks back through
+  `gpt-6.2-astra` and `gpt-6-astra`, so an account whose catalog does not list
+  6.3 keeps the model it had. The fallback catalog names it.
+- **`gpt-6.3-astra` caches the system prompt.** It places `instructions` after
+  `input` as the 6.2 models do, so it gets the system prompt as a `developer`
+  message. Sent as `instructions`, none of it was read from the cache.
+
 ## [0.41.0]
 
 - **Two tiers on one model must be served as the same account.** A mapping that

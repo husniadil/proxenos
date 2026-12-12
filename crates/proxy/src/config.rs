@@ -202,7 +202,7 @@ port = 8787
 # opus   = "gpt-6.2-sol"
 # sonnet = "gpt-6.1-terra"
 # haiku  = "gpt-6-luna"
-# fable  = "gpt-6.2-astra"
+# fable  = "gpt-6.3-astra"
 
 # What differs for one account, keyed by the name `accounts` lists it under.
 # Two subscriptions on different plans are offered different models, and a key
@@ -1659,7 +1659,7 @@ pub const TIER_NAMES: [&str; 4] = ["opus", "sonnet", "haiku", "fable"];
 /// from the top down. The head of each list is the default; the rest is where
 /// a defaulted tier falls back to when an account's catalog lacks it.
 const DEFAULT_TIERS: [(&str, &[&str]); 4] = [
-    ("fable", &["gpt-6.2-astra", "gpt-6-astra"]),
+    ("fable", &["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6-astra"]),
     (
         "opus",
         &["gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],

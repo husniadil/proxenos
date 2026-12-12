@@ -57,8 +57,8 @@ used the sonnet tier's model. An unmapped or unservable haiku tier breaks both.
 #### The system prompt maps to `instructions`, or opens `input` for a model that trails it
 
 The top-level `system` field becomes the Responses `instructions` field. For a
-model measured to place `instructions` after `input` (`gpt-6.2-astra` and
-`gpt-6.2-sol`), it becomes the first `input` item instead, a `developer`
+model measured to place `instructions` after `input` (`gpt-6.2-astra`,
+`gpt-6.2-sol` and `gpt-6.3-astra`), it becomes the first `input` item instead, a `developer`
 message, and `instructions` is absent. The operator's lead, budget and trailer
 go with it either way.
 
@@ -88,8 +88,8 @@ socket and cache scope, and measured over the daemon on 2026-11-20,
 
 A model that places `instructions` after `input` becomes a tier's default only
 after its system prompt, carried as above, is measured to be read from the
-cache over this proxy. The GPT-6.2 models were, and opus and fable default to
-them.
+cache over this proxy. The GPT-6.2 models and `gpt-6.3-astra` were: opus
+defaults to `gpt-6.2-sol` and fable to `gpt-6.3-astra`.
 
 ##### Why
 
@@ -102,6 +102,11 @@ whole system prompt uncached on every turn. Carried as the `developer`
 message, `gpt-6.2-sol` and `gpt-6.2-astra` each read 14,976 on six of six later
 turns, and with a ~17,000-token tool list beside it `gpt-6.2-sol` read about
 32,000 on six of six.
+
+`gpt-6.3-astra` was measured the same way, three four-turn conversations per
+arm with a constant prefix of about 22,000 tokens: as `instructions` it read
+nothing from the cache on any of nine later turns, and as the `developer`
+message it read the whole prefix on nine of nine.
 
 #### A message with any other role is carried as a `user` item
 

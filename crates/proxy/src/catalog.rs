@@ -151,8 +151,11 @@ impl Catalog {
     ///
     /// `gpt-6.2-astra` and `gpt-6.2-sol` are in a paid account's catalog and
     /// not a free one's (measured 2026-11-20).
+    ///
+    /// `gpt-6.3-astra` is in a paid account's catalog (measured 2026-12-13).
     pub fn fallback() -> Self {
         let models = [
+            "gpt-6.3-astra",
             "gpt-6.2-astra",
             "gpt-6.2-sol",
             "gpt-6-astra",
@@ -745,7 +748,7 @@ impl CatalogSource {
 /// turns, and cached the same text carried in `input` (measured 2026-11-20).
 /// Listed by id rather than inferred from a version, since only a measurement
 /// says which models do it.
-const INSTRUCTIONS_AFTER_INPUT: [&str; 2] = ["gpt-6.2-astra", "gpt-6.2-sol"];
+const INSTRUCTIONS_AFTER_INPUT: [&str; 3] = ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.3-astra"];
 
 /// Whether this model's system prompt rides as a `developer` input item
 /// rather than in `instructions` (§2.1).
