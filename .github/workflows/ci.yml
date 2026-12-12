@@ -20,6 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The Windows runner image can lack unzip on PATH, which mise-action needs
+      # to unpack mise. Git for Windows ships one.
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: echo 'C:\Program Files\Git\usr\bin' >> "$GITHUB_PATH"
       - uses: jdx/mise-action@v4
         with:
           install: true
@@ -45,6 +50,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+      # The Windows runner image can lack unzip on PATH, which mise-action needs
+      # to unpack mise. Git for Windows ships one.
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: echo 'C:\Program Files\Git\usr\bin' >> "$GITHUB_PATH"
       - uses: jdx/mise-action@v4
         with:
           install: true

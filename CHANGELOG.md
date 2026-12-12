@@ -6,6 +6,11 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
+## [0.42.1]
+
+- **The first published build of the 0.42.0 changes.** 0.42.0 was tagged and
+  never published: the Windows release job could not unpack its toolchain.
+
 ## [0.42.0]
 
 - **Fable defaults to `gpt-6.3-astra`.** A defaulted fable walks back through
