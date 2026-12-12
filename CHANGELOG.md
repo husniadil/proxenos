@@ -6,6 +6,10 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
+- **A stream the provider ends with an error is no longer captured as an empty
+  stream.** The client already gets the error, and an outage filled the kept
+  captures with whole requests.
+
 ## [0.42.2]
 
 - **The first published build of the 0.42.0 changes.** 0.42.0 and 0.42.1 were

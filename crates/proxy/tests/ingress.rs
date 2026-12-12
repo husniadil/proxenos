@@ -807,6 +807,57 @@ async fn a_stream_that_produced_content_is_not_recorded() {
     assert_eq!(upstream_captures, 0);
 }
 
+/// §5.4 — a stream the provider ended with an error is not an empty stream: the
+/// client is told, and recording each one would fill the capture slots with
+/// whole requests during an outage.
+#[tokio::test]
+async fn a_stream_ended_by_an_error_event_is_not_recorded() {
+    let failure = json!({ "code": "server_is_overloaded", "message": "overloaded" });
+    for event in [
+        json!({ "type": "error", "error": failure }),
+        json!({ "type": "response.failed", "response": { "error": failure } }),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let recorder = proxenos::recorder::Recorder::new(dir.path());
+
+        let harness = Harness::start_with(
+            Behavior::Events(vec![
+                json!({ "type": "response.created", "response": { "id": "resp_1" } }),
+                event.clone(),
+            ]),
+            Some(recorder),
+        )
+        .await;
+
+        let response = harness
+            .post(
+                "/v1/messages",
+                json!({
+                    "model": "claude-sonnet-5",
+                    "max_tokens": 512,
+                    "stream": true,
+                    "messages": [{ "role": "user", "content": "hi" }],
+                }),
+            )
+            .await;
+        let body = response.text().await.unwrap();
+        assert!(body.contains("overloaded_error"), "{body}");
+
+        let upstream_captures = std::fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_str()
+                    .is_some_and(|name| name.starts_with("upstream-"))
+            })
+            .count();
+
+        assert_eq!(upstream_captures, 0, "{event}");
+    }
+}
+
 /// `record upstream` captures a turn that worked, which is the whole point of
 /// it: a fixture is made from an exchange that succeeded, not from one that
 /// failed. The default stays as it was — only empty streams — because

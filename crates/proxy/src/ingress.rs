@@ -1068,6 +1068,7 @@ fn frame_stream(
         done: false,
         seen: Vec::new(),
         produced_content: false,
+        errored: false,
         watch: empty_stream_watch,
         record_upstream,
         calibration,
@@ -1094,6 +1095,12 @@ fn frame_stream(
                     )
                 }) {
                     state.produced_content = true;
+                }
+                if frames
+                    .iter()
+                    .any(|frame| matches!(frame, proxenos_core::anthropic::Frame::Error { .. }))
+                {
+                    state.errored = true;
                 }
                 Some((frames, (events, state)))
             }
@@ -1253,6 +1260,9 @@ struct StreamState {
     done: bool,
     seen: Vec<Value>,
     produced_content: bool,
+    /// The provider ended this stream with an error, which the client was told
+    /// (§5.4).
+    errored: bool,
     watch: Option<(crate::recorder::Recorder, Value)>,
     /// Capture the exchange whether or not it was defective.
     record_upstream: bool,
@@ -1386,12 +1396,13 @@ impl StreamState {
     /// recorded with its request and the upstream events that produced nothing.
     ///
     /// It is always a defect, and it is otherwise invisible: the client sees a
-    /// well-formed empty turn and reports nothing wrong.
+    /// well-formed empty turn and reports nothing wrong. A stream the provider
+    /// ended with an error is neither, so it is not recorded.
     ///
     /// Under `record upstream` every exchange is recorded instead, defective or
     /// not — a fixture is made from a turn that worked.
     fn record_upstream_exchange(&mut self) {
-        if self.produced_content && !self.record_upstream {
+        if (self.produced_content || self.errored) && !self.record_upstream {
             return;
         }
         let Some((recorder, request)) = self.watch.take() else {

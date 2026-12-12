@@ -1246,12 +1246,16 @@ no longer exists, spending quota on output nobody receives.
 
 A stream that ends having produced no content delta is written to the recorder
 with its request and the upstream events it parsed: the parsed values, not the
-raw bytes, so a payload that never parsed is not in the record.
+raw bytes, so a payload that never parsed is not in the record. A stream the
+provider ended with an `error` or `response.failed` event is not written, unless
+upstream capture is on, which writes every exchange.
 
 ##### Why
 
 It is always a defect, and otherwise invisible: the client sees a well-formed
-turn that said nothing.
+turn that said nothing. An errored stream reaches the client as an error. Each
+one recorded would put a whole request on disk, and a provider outage would push
+a real empty stream out of the kept captures.
 
 ### 5.5 A request that did not ask for a stream
 
