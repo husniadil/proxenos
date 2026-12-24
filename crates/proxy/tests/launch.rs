@@ -32,57 +32,6 @@ fn the_policy_leads_the_forwarded_arguments() {
     );
 }
 
-/// A plain `--model` id is upgraded to its long-context variant where the
-/// serving account offers one.
-///
-/// The `[1m]` suffix is the client's own long-context selector; the curated
-/// list is what says which ids have a variant, so the eligible set arrives
-/// from there and is empty for a translating account — where the marker makes
-/// the client assume a window four times the real one.
-#[test]
-fn a_plain_model_argument_is_upgraded_to_its_long_context_variant() {
-    let eligible = vec!["claude-fable-5".to_owned(), "claude-opus-5".to_owned()];
-
-    let mut argv = command(&["claude", "--model", "claude-fable-5"]);
-    let upgraded = launch::upgrade_model_argument(&mut argv, &eligible);
-    assert_eq!(argv, command(&["claude", "--model", "claude-fable-5[1m]"]));
-    assert_eq!(
-        upgraded,
-        Some(("claude-fable-5".to_owned(), "claude-fable-5[1m]".to_owned()))
-    );
-
-    // The equals form is the same flag.
-    let mut argv = command(&["claude", "--model=claude-opus-5"]);
-    launch::upgrade_model_argument(&mut argv, &eligible);
-    assert_eq!(argv, command(&["claude", "--model=claude-opus-5[1m]"]));
-}
-
-/// Everything else is forwarded as typed: an id already carrying the marker,
-/// an id with no long-context variant, an alias the curated list does not
-/// name, a program that is not the client, and an empty eligible set.
-#[test]
-fn a_model_argument_with_no_variant_to_offer_is_left_as_typed() {
-    let eligible = vec!["claude-fable-5".to_owned()];
-
-    let untouched = [
-        command(&["claude", "--model", "claude-fable-5[1m]"]),
-        command(&["claude", "--model", "claude-haiku-4-5"]),
-        command(&["claude", "--model", "sonnet"]),
-        command(&["other-tool", "--model", "claude-fable-5"]),
-    ];
-    for given in untouched {
-        let mut argv = given.clone();
-        let upgraded = launch::upgrade_model_argument(&mut argv, &eligible);
-        assert_eq!(argv, given);
-        assert_eq!(upgraded, None);
-    }
-
-    let mut argv = command(&["claude", "--model", "claude-fable-5"]);
-    let upgraded = launch::upgrade_model_argument(&mut argv, &[]);
-    assert_eq!(argv, command(&["claude", "--model", "claude-fable-5"]));
-    assert_eq!(upgraded, None);
-}
-
 /// Refused rather than merged or overridden.
 ///
 /// Measured: two `--settings` on one argument list and the client keeps the
@@ -966,19 +915,17 @@ fn a_store_under_the_old_default_home_is_refused_with_the_move() {
     );
 }
 
-/// §2.3 — a named launch asks for the menu of the account it names.
+/// §2.3 — `--model` reaches the client as it was typed.
 ///
-/// The upgrade is decided from the curated list, and the curated list is one
-/// account's (§9.1). Asked about the selection while the session is served as
-/// somebody else, a launch onto an account on the second provider finds no
-/// long-context variant for the id it was given and runs the session on the
-/// standard window — the one case the flag exists to get right.
+/// The daemon here offers a `[1m]` variant beside the plain id, as one from
+/// before the list stopped naming them does. The client picks a model's window
+/// from the plain id, so the launcher adds nothing to it.
 ///
 /// The socket here is a stand-in, so the assertion is the wiring: what the
-/// launcher asked for, and what it handed the child.
+/// launcher handed the child.
 #[cfg(unix)]
 #[test]
-fn a_named_launch_reads_the_model_list_of_the_account_it_names() {
+fn a_model_argument_is_forwarded_as_typed() {
     use std::io::BufRead;
     use std::io::BufReader;
     use std::io::Write;
@@ -997,25 +944,21 @@ fn a_named_launch_reads_the_model_list_of_the_account_it_names() {
     let socket = dir.path().join("proxenos.sock");
     let listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
 
-    let server = std::thread::spawn(move || {
-        // Three callers: `accounts`, `env`, and `models`.
-        for stream in listener.incoming().take(3) {
+    // Never joined: how many calls a launch makes is not what this holds.
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
             let Ok(mut stream) = stream else { continue };
             let mut line = String::new();
             let _ = BufReader::new(stream.try_clone().unwrap()).read_line(&mut line);
             let request: serde_json::Value =
                 serde_json::from_str(&line).unwrap_or(serde_json::Value::Null);
-            let named = request["params"]["account"].as_str();
             let result = match request["method"].as_str().unwrap_or_default() {
                 "accounts" => json!({ "accounts": [{ "name": "relay" }] }),
                 "env" => json!({
                     "variables": [["ANTHROPIC_BASE_URL", "http://127.0.0.1:8787"]],
                     "settings": {},
                 }),
-                // The curated list, and only for the account that has one.
-                // Answering it for every caller would let a launch that never
-                // named the account pass this test.
-                "models" if named == Some("relay") => json!({
+                "models" => json!({
                     "models": [
                         { "id": "claude-sonnet-5", "context_window": 200_000 },
                         { "id": "claude-sonnet-5[1m]", "context_window": 1_000_000 },
@@ -1062,13 +1005,10 @@ fn a_named_launch_reads_the_model_list_of_the_account_it_names() {
         .output()
         .expect("the launcher should run");
 
-    let _ = server.join();
-
     let stdout = String::from_utf8_lossy(&launched.stdout);
     let stderr = String::from_utf8_lossy(&launched.stderr);
     assert!(
-        stdout.contains("--model claude-sonnet-5[1m]"),
-        "the session is served as an account whose menu has the long-context \
-         variant: {stdout}{stderr}"
+        stdout.trim_end().ends_with("--model claude-sonnet-5"),
+        "{stdout}{stderr}"
     );
 }

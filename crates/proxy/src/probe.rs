@@ -378,9 +378,8 @@ pub fn check_environment(
 
     if !has(translating, WINDOW_FLAG) {
         return Status::Failed(format!(
-            "a translating launch renders no {WINDOW_FLAG}, so the client appends \
-             `[1m]` to an id it cannot recognize and assumes a window four times \
-             the model's"
+            "a translating launch renders no {WINDOW_FLAG}, so the client assumes \
+             a million-token window for an id it cannot recognize"
         ));
     }
 

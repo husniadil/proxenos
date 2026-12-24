@@ -1775,8 +1775,8 @@ A defaulted tier naming a model this account's catalog does not carry is
 replaced with one it has, and the substitution is logged. The replacement is the
 first listed model among the tier's own earlier generations, then the defaults
 of each tier below it (fable, opus, sonnet, haiku, in that order), then
-`gpt-5.5`; failing all of those, the first offered model. A free account, which
-lists neither sol nor astra, runs fable and opus on terra.
+`gpt-5.5`; failing all of those, the first offered model. A free account, whose
+catalog lists only luna models, runs every defaulted tier on luna.
 
 ##### Why
 
@@ -1945,10 +1945,11 @@ The daemon rejects one that does.
 
 ##### Why
 
-The client infers a window from the model id: an unrecognized id is assumed to
-hold 200,000 tokens, and an id carrying `[1m]` 1,000,000. Real windows here are
-smaller than a million, so the marker would make the client believe it has
-about four times the headroom it has, and compaction would never fire in time.
+The client infers a window from the model id. An id carrying `[1m]` is assumed to
+hold 1,000,000 tokens, and so is a plain id it does not recognize, unless
+`CLAUDE_CODE_DISABLE_1M_CONTEXT=1` holds that one to 200,000. Real windows here
+are 272,000 to 500,000, so the marker would make the client believe it has two to
+four times the headroom it has, and compaction would never fire in time.
 Early compaction wastes context; late compaction fails the session.
 
 #### `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` is set wherever any tier translates
@@ -1957,8 +1958,8 @@ A mapping served entirely by the relay omits it.
 
 ##### Why
 
-Measured: without it the client appends `[1m]` to an unrecognized id and assumes
-a million tokens. The flag also removes `context-1m-2025-08-07` from the
+Measured: without it the client assumes a million tokens for an unrecognized id,
+and with it 200,000. The flag also removes `context-1m-2025-08-07` from the
 client's `anthropic-beta` (measured on ingress capture). On a translated id that
 costs nothing; on a relayed id it denies an entitlement the account may hold. A
 split mapping keeps it, because a denied entitlement makes a smaller session
@@ -2006,6 +2007,20 @@ Stating the raw `context_window`, so the client's meter would not read short.
 The meter then offered a band of context this daemon refuses, and the meter and
 the refusal named different limits.
 
+##### Not done
+
+A window per model, so a 500,000-token model mapped beside a 272,000-token one
+keeps its own. The client takes one per id from
+`modelSettings.<id>.autoCompactWindow`, for an id it does not recognize too.
+Measured with a stand-in backend stating 300,000 tokens: a session on the smaller
+model, set to 258,400, tried to compact after each turn until it could, and one
+on the larger, set to 475,000, carried on.
+
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW` outranks that setting, so a per-model window
+needs the variable left out, `CLAUDE_CODE_MAX_CONTEXT_TOKENS` at the largest
+window, and the setting handed over at launch, which `env` alone cannot do. What
+the client then does for a subagent on another tier has not been measured.
+
 #### Both variables, or neither
 
 ##### Why
@@ -2025,8 +2040,9 @@ the settings key of the same meaning discards an out-of-range value silently.
 Both ends are reachable: a small model, or a low
 `upstream.effective_window_percent`.
 
-That compaction fires against this figure is **derived from the client's code,
-not observed**.
+Compaction fires against this figure, measured with a stand-in backend stating
+the usage: at 475,000 a session reporting 300,000 tokens carried on and one
+reporting 460,000 compacted, and at 258,400 the 300,000 one compacted.
 
 #### The client's 200,000 warning is expected
 
@@ -2178,8 +2194,7 @@ no source. The person holding that message needs the key that undoes it.
 ### Not done, on purpose
 
 - No `[1m]` in a mapped id, and no way to opt into one on the translating path
-  (§7.2). `exec` upgrades a plain `--model` to its `[1m]` variant only where the
-  serving account relays (`api.md` §2.3).
+  (§7.2).
 - No settings file written by this proxy (§7.3).
 
 ### Where it lives
@@ -2193,7 +2208,7 @@ no source. The person holding that message needs the key that undoes it.
 | `crates/proxy/src/control/handler.rs` | `environment_for`, `tiers.set`, `accounts.select`, `config.reload`, `follow_serving_account`, `refetch_catalog` |
 | `crates/proxy/src/commands/daemon.rs` | The loop that follows the grant serving turns, every `FOLLOW` or `FOLLOW_RETRY`, and the one that refetches the catalog every `CATALOG_REFETCH` |
 | `crates/proxy/src/ingress.rs` | The marked-tier refusal and the window guard |
-| `crates/proxy/src/launch.rs` | `exec`'s `--settings` collision rule and the `[1m]` argument upgrade |
+| `crates/proxy/src/launch.rs` | `exec`'s `--settings` collision rule |
 | `crates/proxy/tests/catalog.rs` | Catalog parsing and visibility |
 
 ---

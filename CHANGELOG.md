@@ -6,6 +6,21 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
+## [0.43.0]
+
+- **The curated relay list names `claude-opus-5-6` and `claude-sonnet-5-6`,**
+  each at a 1,000,000-token window.
+- **The curated relay list states the window each model runs at.** Fable 5 and
+  5.1, Opus 4.7 to 5.5, Sonnet 5 and 5.5 and Haiku 5.5 read 200,000 tokens, with
+  the million on a separate `[1m]` id. The client runs the plain id at a million
+  behind a proxy too, so the plain id says so and the `[1m]` ids are gone from
+  `models`.
+- **`exec` forwards `--model` as typed.** It rewrote a relayed plain id to its
+  `[1m]` variant and called that the long-context window, which the plain id
+  already has. An id typed with `[1m]` still goes through, and Claude Code before
+  2.1.285 needs it typed: that client runs the plain id at 200,000 tokens behind
+  a proxy.
+
 ## [0.42.3]
 
 - **A stream the provider ends with an error is no longer captured as an empty

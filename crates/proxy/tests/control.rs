@@ -1256,44 +1256,43 @@ async fn models_for_a_relay_account_lists_the_second_providers_models() {
         })
         .collect();
 
-    // The million-token window belongs to the `[1m]`-suffixed id — the
-    // client's own long-context selector, relayed verbatim — and the plain id
-    // stays at the standard window. Fable 5.2's standard window is the
-    // million, with no variant.
-    assert_eq!(windows.len(), 24, "{result}");
-    assert_eq!(windows["claude-fable-5-2"], Some(1_000_000), "{result}");
-    assert!(!windows.contains_key("claude-fable-5-2[1m]"), "{result}");
-    for plain in [
+    // Each id states the window the client runs it at as typed. The client's
+    // `[1m]` marker changes nothing for a model whose own window is the
+    // million, so no id is listed twice for it.
+    for long in [
+        "claude-fable-5-2",
         "claude-fable-5-1",
         "claude-fable-5",
+        "claude-opus-5-6",
         "claude-opus-5-5",
         "claude-opus-5",
+        "claude-sonnet-5-6",
         "claude-sonnet-5-5",
         "claude-sonnet-5",
         "claude-haiku-5-5",
         "claude-opus-4-8",
         "claude-opus-4-7",
+    ] {
+        assert_eq!(
+            windows.get(long),
+            Some(&Some(1_000_000)),
+            "{long}: {result}"
+        );
+    }
+    for standard in [
         "claude-opus-4-6",
         "claude-opus-4-5",
         "claude-sonnet-4-6",
         "claude-sonnet-4-5",
         "claude-haiku-4-5",
     ] {
-        assert_eq!(windows[plain], Some(200_000), "{plain}");
+        assert_eq!(
+            windows.get(standard),
+            Some(&Some(200_000)),
+            "{standard}: {result}"
+        );
     }
-    for long in [
-        "claude-fable-5-1[1m]",
-        "claude-fable-5[1m]",
-        "claude-opus-5-5[1m]",
-        "claude-opus-5[1m]",
-        "claude-sonnet-5-5[1m]",
-        "claude-sonnet-5[1m]",
-        "claude-haiku-5-5[1m]",
-        "claude-opus-4-8[1m]",
-        "claude-opus-4-7[1m]",
-    ] {
-        assert_eq!(windows[long], Some(1_000_000), "{long}");
-    }
+    assert_eq!(windows.len(), 17, "{result}");
     assert_eq!(result["curated"], json!(true));
 
     let rendered = render::models(&result, None);
@@ -4826,8 +4825,7 @@ async fn env_asking(
     asking(dir, "env", tiers, accounts, config, account).await
 }
 
-/// The same for `models`: the list a launch reads to decide whether an id has
-/// a long-context variant to upgrade to (`api.md` §3).
+/// The same for `models` (`api.md` §3).
 async fn models_asking(
     dir: &tempfile::TempDir,
     tiers: Vec<ResolvedTier>,
@@ -5334,12 +5332,9 @@ async fn the_environment_for_an_unknown_account_is_refused_by_name() {
 
 /// §3 — `models` for a named account lists that account's menu.
 ///
-/// The list is what decides whether a plain `--model` id has a long-context
-/// variant to be upgraded to, and only a relayed account has one at all
-/// (§9.1). Answered for the selection while the session is served as somebody
-/// else, a launch tagged onto an account on the second provider is measured
-/// against the first provider's menu: no `[1m]` variant is found, and the
-/// session runs on the standard window the flag was asked to leave behind.
+/// The list is what a person picks a `--model` for that account from. Answered
+/// for the selection instead, an account on the second provider is offered the
+/// first provider's ids, which its backend refuses (§9.1).
 #[tokio::test]
 async fn the_model_list_for_a_named_account_is_that_accounts_menu() {
     let dir = tempfile::tempdir().unwrap();
@@ -5377,10 +5372,7 @@ async fn the_model_list_for_a_named_account_is_that_accounts_menu() {
         .iter()
         .filter_map(|model| model["id"].as_str())
         .collect();
-    assert!(
-        ids.contains(&"claude-sonnet-5[1m]"),
-        "the long-context variant is what a launch upgrades to: {ids:?}"
-    );
+    assert!(ids.contains(&"claude-sonnet-5"), "{ids:?}");
 }
 
 /// A name the store does not hold is refused by name here too.
@@ -5416,8 +5408,7 @@ async fn the_model_list_for_an_unknown_account_is_refused_by_name() {
 /// provider's catalog would govern the relayed tier too, where nothing checks
 /// it — the translating path has the proxy's own window guard behind it and the
 /// relay path has nothing. The flag is kept for the opposite reason: without it
-/// the client appends `[1m]` to the ids it does not recognize and assumes four
-/// times the context they have.
+/// the client assumes a million tokens for the ids it does not recognize.
 #[tokio::test]
 async fn a_mixed_mapping_states_no_window_and_keeps_the_long_context_flag() {
     let dir = tempfile::tempdir().unwrap();
