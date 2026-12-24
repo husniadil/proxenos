@@ -99,10 +99,8 @@ pub async fn dispatch(
 ) -> Result<Value, ProxyError> {
     match method {
         "status" => Ok(status(state)),
-        // §2.2 — the same `{"account": name}` the environment takes, and for
-        // the same reason: a launch reads this list to decide whether the id
-        // it was given has a long-context variant, and the menu that answers
-        // that is the serving account's (§9.1).
+        // §2.2 — the same `{"account": name}` the environment takes: a model
+        // list is one account's menu (§9.1).
         "models" => models(state, params).await,
         "tiers" => tiers(state, params),
         // Two halves, because the client has two configuration surfaces and
@@ -1198,7 +1196,7 @@ pub fn environment_for(
     }
 
     // Load-bearing for an id the client cannot recognize: without it the client
-    // appends `[1m]` and assumes four times the context the model has (§7.2).
+    // assumes a million tokens, up to four times what the model has (§7.2).
     //
     // Omitted where every tier is relayed. The flag also strips
     // `context-1m-2025-08-07` from the beta list the client sends, so on that

@@ -146,7 +146,7 @@ pub(crate) async fn exec(args: cli::ExecArgs) -> Result<()> {
         .account
         .as_ref()
         .map(|account| serde_json::json!({ "account": account }));
-    let mut result = control::dial(&endpoint, "env", params.clone())
+    let mut result = control::dial(&endpoint, "env", params)
         .await
         .map_err(|error| daemon_silent(&endpoint, error))?;
     // §2.3 — a client started from here talks to the daemon this CLI is
@@ -162,39 +162,7 @@ pub(crate) async fn exec(args: cli::ExecArgs) -> Result<()> {
     // full of newlines is one that a person reading `ps` has to reassemble.
     let policy = proxenos::launch::policy_of(result.get("settings"));
 
-    // A plain `--model` id is upgraded to its long-context variant where the
-    // serving account offers one. Eligibility comes from the curated list and
-    // only from it — `curated` is true only when the account that serves this
-    // session relays, so a daemon translating to the first provider launches
-    // exactly as before. A failed read skips the upgrade rather than the
-    // launch: the session it starts is correct either way, just on the
-    // standard window.
-    //
-    // Asked for the same account the environment was, and for the same reason
-    // (§2.2): the list is one account's menu, and the selection's answers
-    // whether *its* ids have a long-context variant rather than whether this
-    // session's do.
-    let mut command = args.command.clone();
-    if let Ok(models) = control::dial(&endpoint, "models", params).await
-        && models.get("curated").and_then(serde_json::Value::as_bool) == Some(true)
-    {
-        let eligible: Vec<String> = models
-            .get("models")
-            .and_then(serde_json::Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|model| model.get("id").and_then(serde_json::Value::as_str))
-            .filter_map(|id| id.strip_suffix("[1m]"))
-            .map(str::to_owned)
-            .collect();
-        if let Some((plain, long)) =
-            proxenos::launch::upgrade_model_argument(&mut command, &eligible)
-        {
-            eprintln!("note: --model {plain} upgraded to {long} — the long-context window");
-        }
-    }
-
-    let plan = proxenos::launch::plan(&command, policy.as_deref())?;
+    let plan = proxenos::launch::plan(&args.command, policy.as_deref())?;
 
     // By design, and said out loud: to the person whose deny rule just
     // vanished, a silent by-design is indistinguishable from a bug.

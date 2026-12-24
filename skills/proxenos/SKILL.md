@@ -26,8 +26,7 @@ proxenos exec --account <codex-account> claude --model opus --effort high
   The session is configured for that account too: its `[accounts.NAME.tiers]`
   mapping is what every turn is served on, the tier ids handed to the client are
   that account's, and the mapping applied is printed as the session starts. So an
-  Anthropic account needs no `--model` to be usable, and a plain `--model` id is
-  upgraded to its `[1m]` long-context variant where that account offers one.
+  Anthropic account needs no `--model` to be usable.
 - Everything after the program name is handed to it unchanged. `--model` accepts any
   id the backend knows (`proxenos models` lists them) or a tier name (`fable`,
   `opus`, `sonnet`, `haiku`), which resolves through the tier ids `exec` hands the

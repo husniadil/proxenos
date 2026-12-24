@@ -146,8 +146,9 @@ impl Catalog {
     /// fallback that hides what a paid account has is a worse guess than one
     /// that names what a free account lacks.
     ///
-    /// `gpt-6.1-terra` is not plan-gated: a paid account and a free one both
-    /// serve it (measured 2026-10-27).
+    /// `gpt-6.1-terra` was served to a paid account and a free one both
+    /// (measured 2026-10-27). A free account's catalog has since dropped it and
+    /// lists only luna models (measured 2026-12-24).
     ///
     /// `gpt-6.2-astra` and `gpt-6.2-sol` are in a paid account's catalog and
     /// not a free one's (measured 2026-11-20).
@@ -202,31 +203,24 @@ impl Catalog {
     /// why nothing validates a mapping against it: it is a menu for reading,
     /// never a list to refuse by.
     pub fn relay() -> Self {
-        // The million-token window belongs to the `[1m]`-suffixed id: that
-        // suffix is the client's own long-context selector, sent in the body
-        // as part of the model id and relayed verbatim. The plain id is the
-        // standard window on either path. Fable 5.2's standard window is the
-        // million, and the client names no `[1m]` variant for it.
+        // The window the client runs each id at as typed. Its `[1m]` marker
+        // changes nothing for a model whose own window is the million, so no
+        // such variant is listed. Opus 4.6 and Sonnet 4.6 reach the million
+        // only through the marker, and an account can be billed extra for it,
+        // so they are listed at the window they have without it.
         let models = [
             ("claude-fable-5-2", 1_000_000_u64),
-            ("claude-fable-5-1", 200_000),
-            ("claude-fable-5-1[1m]", 1_000_000),
-            ("claude-fable-5", 200_000),
-            ("claude-fable-5[1m]", 1_000_000),
-            ("claude-opus-5-5", 200_000),
-            ("claude-opus-5-5[1m]", 1_000_000),
-            ("claude-opus-5", 200_000),
-            ("claude-opus-5[1m]", 1_000_000),
-            ("claude-sonnet-5-5", 200_000),
-            ("claude-sonnet-5-5[1m]", 1_000_000),
-            ("claude-sonnet-5", 200_000),
-            ("claude-sonnet-5[1m]", 1_000_000),
-            ("claude-haiku-5-5", 200_000),
-            ("claude-haiku-5-5[1m]", 1_000_000),
-            ("claude-opus-4-8", 200_000),
-            ("claude-opus-4-8[1m]", 1_000_000),
-            ("claude-opus-4-7", 200_000),
-            ("claude-opus-4-7[1m]", 1_000_000),
+            ("claude-fable-5-1", 1_000_000),
+            ("claude-fable-5", 1_000_000),
+            ("claude-opus-5-6", 1_000_000),
+            ("claude-opus-5-5", 1_000_000),
+            ("claude-opus-5", 1_000_000),
+            ("claude-sonnet-5-6", 1_000_000),
+            ("claude-sonnet-5-5", 1_000_000),
+            ("claude-sonnet-5", 1_000_000),
+            ("claude-haiku-5-5", 1_000_000),
+            ("claude-opus-4-8", 1_000_000),
+            ("claude-opus-4-7", 1_000_000),
             ("claude-opus-4-6", 200_000),
             ("claude-opus-4-5", 200_000),
             ("claude-sonnet-4-6", 200_000),

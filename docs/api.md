@@ -594,9 +594,9 @@ modes.
 
 Both variables were settled against a live client and both fail silently: without
 the first the client disables deferred tool loading on a base URL it does not
-recognize as first-party; without the second it appends `[1m]` to an
-unrecognized id and assumes a window four times the model's. Either regression
-presents as a broken client over a green matrix.
+recognize as first-party; without the second it assumes a million-token window
+for an unrecognized id. Either regression presents as a broken client over a
+green matrix.
 
 ### The relay probe
 
@@ -888,8 +888,8 @@ it knows with a figure this catalog cannot supply (`proxy-behavior.md` §7.2).
 
 ### `CLAUDE_CODE_DISABLE_1M_CONTEXT`
 
-Load-bearing. Without it the client appends `[1m]` to an unrecognized id and
-assumes a million tokens. With it, the client also strips `context-1m-2025-08-07`
+Load-bearing. Without it the client assumes a million tokens for an unrecognized
+id. With it, the client also strips `context-1m-2025-08-07`
 from the beta list it sends (`proxy-behavior.md` §7.2).
 
 ### `CLAUDE_CODE_AUTO_MODE_SERVER=0`
@@ -1053,20 +1053,21 @@ launch tagged onto a second-provider account given `gpt-5.6-luna` from the share
 table and refused as an unrecognized model. Refusing at the turn too means an
 account removed mid-session fails loudly instead of falling back to the selection.
 
-### `--model` is upgraded where the session relays
+### `--model` is forwarded as typed
 
-Where the session's account relays, a plain `--model` id whose `[1m]` variant is
-on that account's curated list (§3, `models`) is rewritten to the variant, and
-stderr names the rewrite. An id already carrying the marker, an alias the list
-does not name, and another program's `--model` are forwarded as typed. A session
-that translates rewrites nothing.
+Whatever the session's account is, and whether or not the id carries the client's
+`[1m]` marker.
 
 #### Why
 
-`[1m]` is the client's own long-context selector, so the session starts on the
-million-token window. Translating to the first provider, the marker would make
-the client assume a window it does not have. The list is asked for the session's
-account because a menu is one account's (`proxy-behavior.md` §7.0).
+The client picks a model's window from the plain id, behind a proxy too. A
+current model runs at a million tokens without the marker.
+
+#### Tried and dropped
+
+Rewriting a relayed plain id to its `[1m]` variant. The marker used to select the
+million-token window. The client now gives the plain id the same window, so the
+rewrite announced a change it did not make.
 
 ### Refusals before anything starts
 
@@ -1091,7 +1092,7 @@ spawns a client composes its own `--settings`.
 
 | File | What it holds |
 |---|---|
-| `crates/proxy/src/commands/launch.rs` | `exec`: refusals, `--account`, `[1m]` upgrade, client-mode token |
+| `crates/proxy/src/commands/launch.rs` | `exec`: refusals, `--account`, client-mode token |
 | `crates/proxy/src/ingress.rs` | `auth_token_value`, the tag's one spelling |
 
 ### 2.4 `stop`
@@ -1765,13 +1766,12 @@ Optional `{"account": name}` (added after v0.16.0). Returns `models` (each `id`,
 
 - For an account on the second provider — named, or the selection — the answer is
   a list built into the binary with windows, and carries `curated: true` and
-  `provider`. No mapping is ever validated against it.
+  `provider`. Each window is the one the client runs that id at as typed, and no
+  `[1m]` variant is listed. No mapping is ever validated against it.
 - Otherwise it is that account's catalog, fetched as that account where the list
   in force was not fetched for it or is the fallback. Nothing is put in force by
   it; a failed fetch answers with the list in force, `stale: true`.
 - A name the store does not hold is refused by name.
-
-`exec --account` measures `--model` against this.
 
 #### Why
 

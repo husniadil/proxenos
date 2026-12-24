@@ -264,9 +264,9 @@ that ends each way.
 
 #### Is `CLAUDE_CODE_DISABLE_1M_CONTEXT` inert for plain model ids?
 
-**Settled live: no.** Without it the client appends `[1m]` to an unrecognized
-id and assumes a million tokens, and adds `context-1m-2025-08-07` to its beta
-header. **Falsified:** that the flag was a precaution.
+**Settled live: no.** Without it the client assumes a million tokens for an
+unrecognized id, and with it 200,000. **Falsified:** that the flag was a
+precaution.
 
 #### Does the context meter stay steady across a turn?
 
@@ -280,11 +280,11 @@ the uncalibrated first turn was +95%. Recorded in `proxy-behavior.md` §6.3.
 
 #### Does compaction fire at the window the proxy supplies?
 
-**Derived, not confirmed.** The client's own schema measures the trigger
-against the supplied `autoCompactWindow` less a summary buffer, and accepts the
-value only between 100,000 and 1,000,000, discarding anything outside that
-range silently — so the proxy omits it there and warns. A session long enough
-to watch compaction happen has not been observed.
+**Settled against a stand-in backend: yes.** Told 475,000, the client carried on
+at a reported 300,000 tokens and compacted at 460,000. Told 258,400, it compacted
+at 300,000 (`proxy-behavior.md` §7.2). It accepts the value only between 100,000
+and 1,000,000, and its schema discards anything outside that range silently, so
+the proxy omits it there and warns.
 
 #### Do `WebSearch` and `WebFetch` route through the haiku tier?
 

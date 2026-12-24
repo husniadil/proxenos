@@ -958,9 +958,8 @@ async fn relay_backend() -> (
 /// Both were settled live and both fail silently: without `ENABLE_TOOL_SEARCH`
 /// the client disables deferred tool loading on a custom base URL and hands
 /// back a context the deferral was there to save, and without
-/// `CLAUDE_CODE_DISABLE_1M_CONTEXT` it appends `[1m]` to an id it does not
-/// recognize and assumes four times the window the model has. A regression in
-/// either presents as a broken-looking client over a fully green matrix.
+/// `CLAUDE_CODE_DISABLE_1M_CONTEXT` it assumes a million-token window for an id
+/// it does not recognize. A regression in either presents as a broken-looking client over a fully green matrix.
 #[tokio::test]
 async fn the_env_contract_probe_passes_against_the_launch_surface() {
     let outcome = run_via_doctor("env-contract").await;
