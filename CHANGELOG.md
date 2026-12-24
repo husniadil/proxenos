@@ -6,6 +6,8 @@ in [`docs/api.md`](docs/api.md) §6.
 
 ## [Unreleased]
 
+## [0.43.0]
+
 - **The curated relay list names `claude-opus-5-6` and `claude-sonnet-5-6`,**
   each at a 1,000,000-token window.
 - **The curated relay list states the window each model runs at.** Fable 5 and
