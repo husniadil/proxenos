@@ -17,8 +17,9 @@ in [`docs/api.md`](docs/api.md) §6.
   `models`.
 - **`exec` forwards `--model` as typed.** It rewrote a relayed plain id to its
   `[1m]` variant and called that the long-context window, which the plain id
-  already has. An id typed with `[1m]` still goes through. A client too old to
-  give the plain id a million tokens behind a proxy needs the marker typed.
+  already has. An id typed with `[1m]` still goes through, and Claude Code before
+  2.1.285 needs it typed: that client runs the plain id at 200,000 tokens behind
+  a proxy.
 
 ## [0.42.3]
 

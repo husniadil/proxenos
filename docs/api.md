@@ -1061,7 +1061,9 @@ Whatever the session's account is, and whether or not the id carries the client'
 #### Why
 
 The client picks a model's window from the plain id, behind a proxy too. A
-current model runs at a million tokens without the marker.
+current model runs at a million tokens without the marker, from Claude Code
+2.1.285 on. An older client runs the plain id at 200,000 there and needs the
+marker typed: `--model 'claude-opus-4-8[1m]'`.
 
 #### Tried and dropped
 

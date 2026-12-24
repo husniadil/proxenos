@@ -2007,10 +2007,19 @@ Stating the raw `context_window`, so the client's meter would not read short.
 The meter then offered a band of context this daemon refuses, and the meter and
 the refusal named different limits.
 
-A window per model, through `modelSettings.<id>.autoCompactWindow` in the launch
-settings, so a 500,000-token model mapped beside a 272,000-token one would keep
-its own. The client ignored the key for an id it does not recognize: a session on
-the smaller model went past its figure without compacting.
+##### Not done
+
+A window per model, so a 500,000-token model mapped beside a 272,000-token one
+keeps its own. The client takes one per id from
+`modelSettings.<id>.autoCompactWindow`, for an id it does not recognize too.
+Measured with a stand-in backend stating 300,000 tokens: a session on the smaller
+model, set to 258,400, tried to compact after each turn until it could, and one
+on the larger, set to 475,000, carried on.
+
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW` outranks that setting, so a per-model window
+needs the variable left out, `CLAUDE_CODE_MAX_CONTEXT_TOKENS` at the largest
+window, and the setting handed over at launch, which `env` alone cannot do. What
+the client then does for a subagent on another tier has not been measured.
 
 #### Both variables, or neither
 
